@@ -19,6 +19,7 @@ class SealMachineTool:
         # 获取当前目录
         self.current_dir = self.get_current_directory()
         self.adb_file = os.path.join(self.current_dir, "adb.exe")
+        self.fastboot_file = os.path.join(self.current_dir, "fastboot.exe")
         
         # 创建主布局
         self.create_main_layout()
@@ -64,6 +65,7 @@ class SealMachineTool:
         menu_items = [
             ("主页功能", self.show_home_page),
             ("ADB命令", self.show_adb_commands),
+            ("FASTBOOT恢复", self.show_fastboot_menu),
             ("系统信息", self.show_system_info),
             ("关于工具", self.show_about)
         ]
@@ -107,6 +109,7 @@ class SealMachineTool:
         
         features = [
             "• ADB命令：执行自定义ADB命令",
+            "• FASTBOOT恢复：执行FASTBOOT恢复操作",
             "• 系统信息：查看当前系统和设备信息",
             "• 关于工具：查看工具版本和说明"
         ]
@@ -136,7 +139,6 @@ class SealMachineTool:
         commands = [
             ("设备列表", "devices"),
             ("重启设备", "reboot"),
-            ("卸载应用", "uninstall com.ht.smartseal"),
             ("进入主页", "shell am start com.ht.smartseal/com.ht.smartseal.app.home.HomeActivity")
         ]
         
@@ -174,6 +176,97 @@ class SealMachineTool:
         
         self.adb_output = scrolledtext.ScrolledText(output_frame, width=70, height=15, wrap=tk.WORD)
         self.adb_output.pack(fill=tk.BOTH, expand=True)
+    
+    def show_fastboot_menu(self):
+        """显示FASTBOOT恢复菜单"""
+        self.clear_content()
+        
+        # 创建FASTBOOT恢复菜单界面
+        fastboot_frame = ttk.LabelFrame(self.content_frame, text="FASTBOOT恢复工具", padding="20")
+        fastboot_frame.pack(fill=tk.BOTH, expand=True)
+        
+        # 警告信息
+        warning_label = ttk.Label(fastboot_frame, text="警告：FASTBOOT操作可能会影响设备正常运行，请谨慎使用！", 
+                                font=("SimHei", 11), foreground="red")
+        warning_label.pack(pady=10, fill=tk.X)
+        
+        # 按钮区域
+        buttons_frame = ttk.Frame(fastboot_frame)
+        buttons_frame.pack(pady=20)
+        
+        # 重启恢复按钮
+        ttk.Button(buttons_frame, text="重启恢复", width=20, 
+                  command=self.fastboot_restart_recovery).pack(pady=10)
+        
+        # 操作说明
+        info_frame = ttk.LabelFrame(fastboot_frame, text="操作说明", padding="10")
+        info_frame.pack(fill=tk.X, pady=20)
+        
+        instructions = [
+            "1. 确保设备已进入FASTBOOT模式",
+            "2. 点击'重启恢复'按钮执行恢复操作",
+            "3. 操作过程中请勿断开设备连接",
+            "4. 操作完成后设备将自动重启"
+        ]
+        
+        for instruction in instructions:
+            ttk.Label(info_frame, text=instruction, font=("SimHei", 10)).pack(anchor=tk.W, pady=3)
+        
+        # 命令输出区域
+        output_frame = ttk.LabelFrame(fastboot_frame, text="命令输出", padding="10")
+        output_frame.pack(fill=tk.BOTH, expand=True, pady=10)
+        
+        self.fastboot_output = scrolledtext.ScrolledText(output_frame, width=70, height=10, wrap=tk.WORD)
+        self.fastboot_output.pack(fill=tk.BOTH, expand=True)
+    
+    def fastboot_restart_recovery(self):
+        """执行FASTBOOT重启恢复操作"""
+        if not os.path.exists(self.fastboot_file):
+            messagebox.showerror("错误", f"找不到FASTBOOT文件: {self.fastboot_file}")
+            return
+        
+        # 清空输出区域
+        self.fastboot_output.delete(1.0, tk.END)
+        
+        # 执行第一条命令：设置活动分区为a
+        self.execute_fastboot_command("set_active a")
+        
+        # 执行第二条命令：重启设备
+        self.execute_fastboot_command("reboot")
+        
+        self.fastboot_output.insert(tk.END, f"\n[{datetime.now().strftime('%H:%M:%S')}] 重启恢复操作已完成\n")
+        messagebox.showinfo("操作完成", "重启恢复操作已完成，设备将自动重启。")
+    
+    def execute_fastboot_command(self, command):
+        """执行FASTBOOT命令"""
+        self.fastboot_output.insert(tk.END, f"执行命令: fastboot {command}\n")
+        self.fastboot_output.insert(tk.END, f"[{datetime.now().strftime('%H:%M:%S')}] 正在执行...\n")
+        self.root.update()
+        
+        try:
+            # 执行FASTBOOT命令 - 添加隐藏窗口参数
+            if sys.platform == 'win32':
+                # Windows系统下隐藏命令窗口
+                result = subprocess.run([self.fastboot_file] + command.split(), 
+                                       capture_output=True, text=True, cwd=self.current_dir, timeout=30,
+                                       creationflags=subprocess.CREATE_NO_WINDOW)
+            else:
+                # 其他系统保持原有方式
+                result = subprocess.run([self.fastboot_file] + command.split(), 
+                                       capture_output=True, text=True, cwd=self.current_dir, timeout=30)
+            
+            # 显示输出结果
+            if result.stdout:
+                self.fastboot_output.insert(tk.END, result.stdout + "\n")
+            if result.stderr:
+                self.fastboot_output.insert(tk.END, result.stderr + "\n")
+            
+            self.fastboot_output.insert(tk.END, f"[{datetime.now().strftime('%H:%M:%S')}] 命令执行完成\n\n")
+        except Exception as e:
+            self.fastboot_output.insert(tk.END, f"\n错误: {str(e)}\n\n")
+        
+        # 滚动到底部
+        self.fastboot_output.see(tk.END)
     
     def install_apk(self):
         """安装APK文件"""
@@ -249,6 +342,8 @@ class SealMachineTool:
             ("当前目录", self.current_dir),
             ("ADB文件", self.adb_file),
             ("ADB文件存在", str(os.path.exists(self.adb_file))),
+            ("FASTBOOT文件", self.fastboot_file),
+            ("FASTBOOT文件存在", str(os.path.exists(self.fastboot_file))),
             ("当前时间", datetime.now().strftime('%Y-%m-%d %H:%M:%S'))
         ]
         
@@ -276,6 +371,7 @@ class SealMachineTool:
         info_text += "- 执行ADB命令管理设备\n"
         info_text += "- 安装应用程序到设备\n"
         info_text += "- 快速进入主页\n"
+        info_text += "- 执行FASTBOOT恢复操作\n"
         info_text += "- 查看系统和设备信息\n\n"
         info_text += "使用说明:\n"
         info_text += "1. 确保印章机已通过USB连接到电脑\n"
