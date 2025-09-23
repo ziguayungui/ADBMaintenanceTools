@@ -1,5 +1,5 @@
 import tkinter as tk
-from tkinter import messagebox, ttk, scrolledtext
+from tkinter import messagebox, ttk, scrolledtext, filedialog
 import os
 import subprocess
 import sys
@@ -18,7 +18,6 @@ class SealMachineTool:
         
         # 获取当前目录
         self.current_dir = self.get_current_directory()
-        self.bat_file = os.path.join(self.current_dir, "EnterHome.bat")
         self.adb_file = os.path.join(self.current_dir, "adb.exe")
         
         # 创建主布局
@@ -64,7 +63,6 @@ class SealMachineTool:
         # 创建菜单项
         menu_items = [
             ("主页功能", self.show_home_page),
-            ("进入主页", self.call_bat_file),
             ("ADB命令", self.show_adb_commands),
             ("系统信息", self.show_system_info),
             ("关于工具", self.show_about)
@@ -108,7 +106,6 @@ class SealMachineTool:
         features_frame.pack(fill=tk.BOTH, expand=True, pady=10)
         
         features = [
-            "• 进入主页：快速进入印章机主界面",
             "• ADB命令：执行自定义ADB命令",
             "• 系统信息：查看当前系统和设备信息",
             "• 关于工具：查看工具版本和说明"
@@ -123,40 +120,6 @@ class SealMachineTool:
         
         tip_text = "请确保印章机已通过USB连接到电脑，并已安装必要的驱动程序。"
         ttk.Label(tip_frame, text=tip_text, font=("SimHei", 9), foreground="blue").pack(anchor=tk.W)
-    
-    def call_bat_file(self):
-        """调用EnterHome.bat文件"""
-        try:
-            # 检查批处理文件是否存在
-            if not os.path.exists(self.bat_file):
-                error_msg = f"找不到批处理文件:\n{self.bat_file}\n\n请确认批处理文件与程序在同一目录。"
-                messagebox.showerror("错误", error_msg)
-                self.status_var.set("错误：找不到批处理文件")
-                self.root.after(3000, lambda: self.status_var.set("就绪"))
-                return
-            
-            self.status_var.set("正在执行进入主页命令...")
-            self.root.update()
-            
-            # 运行批处理文件并隐藏控制台窗口
-            if sys.platform == 'win32':
-                startupinfo = subprocess.STARTUPINFO()
-                startupinfo.dwFlags |= subprocess.STARTF_USESHOWWINDOW
-                subprocess.run([self.bat_file], cwd=self.current_dir, 
-                              startupinfo=startupinfo, check=True)
-            
-            self.status_var.set("进入主页命令执行成功")
-            messagebox.showinfo("成功", "已成功调用进入主页功能")
-            
-        except subprocess.CalledProcessError as e:
-            self.status_var.set("进入主页命令执行失败")
-            messagebox.showerror("错误", f"批处理文件执行失败: {str(e)}")
-        except Exception as e:
-            self.status_var.set("进入主页命令执行出错")
-            messagebox.showerror("错误", f"发生错误: {str(e)}")
-        finally:
-            # 3秒后恢复状态为就绪
-            self.root.after(3000, lambda: self.status_var.set("就绪"))
     
     def show_adb_commands(self):
         """显示ADB命令界面"""
@@ -173,8 +136,8 @@ class SealMachineTool:
         commands = [
             ("设备列表", "devices"),
             ("重启设备", "reboot"),
-            ("安装应用", "install app.apk"),
-            ("卸载应用", "uninstall com.ht.smartseal")
+            ("卸载应用", "uninstall com.ht.smartseal"),
+            ("进入主页", "shell am start com.ht.smartseal/com.ht.smartseal.app.home.HomeActivity")
         ]
         
         # 创建按钮网格
@@ -191,6 +154,11 @@ class SealMachineTool:
                 col = 0
                 row += 1
         
+        # 添加安装应用按钮
+        ttk.Button(btn_frame, text="安装应用", 
+                  command=self.install_apk).grid(
+                      row=row, column=col, padx=5, pady=5, sticky=tk.W+tk.E)
+        
         # 自定义命令区域
         custom_cmd_frame = ttk.LabelFrame(adb_frame, text="自定义命令", padding="10")
         custom_cmd_frame.pack(fill=tk.X, pady=10)
@@ -206,6 +174,16 @@ class SealMachineTool:
         
         self.adb_output = scrolledtext.ScrolledText(output_frame, width=70, height=15, wrap=tk.WORD)
         self.adb_output.pack(fill=tk.BOTH, expand=True)
+    
+    def install_apk(self):
+        """安装APK文件"""
+        apk_file = filedialog.askopenfilename(
+            title="选择APK文件",
+            filetypes=[("APK文件", "*.apk"), ("所有文件", "*.*")]
+        )
+        
+        if apk_file:
+            self.execute_adb_command(f"install -r {apk_file}")
     
     def execute_adb_command(self, command):
         """执行ADB命令"""
@@ -288,8 +266,9 @@ class SealMachineTool:
         info_text += "发布日期: 2025年9月\n\n"
         info_text += "功能说明:\n"
         info_text += "- 提供简单直观的UI界面，方便操作印章机\n"
-        info_text += "- 快速进入印章机主界面\n"
         info_text += "- 执行ADB命令管理设备\n"
+        info_text += "- 安装应用程序到设备\n"
+        info_text += "- 快速进入主页\n"
         info_text += "- 查看系统和设备信息\n\n"
         info_text += "使用说明:\n"
         info_text += "1. 确保印章机已通过USB连接到电脑\n"
