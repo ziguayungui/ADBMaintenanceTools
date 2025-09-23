@@ -197,9 +197,16 @@ class SealMachineTool:
         self.root.update()
         
         try:
-            # 执行ADB命令
-            result = subprocess.run([self.adb_file] + command.split(), 
-                                   capture_output=True, text=True, cwd=self.current_dir, timeout=30)
+            # 执行ADB命令 - 添加隐藏窗口参数
+            if sys.platform == 'win32':
+                # Windows系统下隐藏命令窗口
+                result = subprocess.run([self.adb_file] + command.split(), 
+                                       capture_output=True, text=True, cwd=self.current_dir, timeout=30,
+                                       creationflags=subprocess.CREATE_NO_WINDOW)
+            else:
+                # 其他系统保持原有方式
+                result = subprocess.run([self.adb_file] + command.split(), 
+                                       capture_output=True, text=True, cwd=self.current_dir, timeout=30)
             
             # 显示输出结果
             self.adb_output.insert(tk.END, "命令输出:\n")
