@@ -20,6 +20,7 @@ class SealMachineTool:
         self.current_dir = self.get_current_directory()
         self.adb_file = os.path.join(self.current_dir, "adb.exe")
         self.fastboot_file = os.path.join(self.current_dir, "fastboot.exe")
+        self.android_log_bat = os.path.join(self.current_dir, "AndroidLOG.bat")
         
         # 创建主布局
         self.create_main_layout()
@@ -66,6 +67,7 @@ class SealMachineTool:
             ("主页功能", self.show_home_page),
             ("ADB命令", self.show_adb_commands),
             ("FASTBOOT恢复", self.show_fastboot_menu),
+            ("诊断日志", self.show_diagnostic_log),  # 新增诊断日志菜单项
             ("系统信息", self.show_system_info),
             ("关于工具", self.show_about)
         ]
@@ -110,6 +112,7 @@ class SealMachineTool:
         features = [
             "• ADB命令：执行自定义ADB命令",
             "• FASTBOOT恢复：执行FASTBOOT恢复操作",
+            "• 诊断日志：获取设备系统日志",  # 新增功能说明
             "• 系统信息：查看当前系统和设备信息",
             "• 关于工具：查看工具版本和说明"
         ]
@@ -344,6 +347,8 @@ class SealMachineTool:
             ("ADB文件存在", str(os.path.exists(self.adb_file))),
             ("FASTBOOT文件", self.fastboot_file),
             ("FASTBOOT文件存在", str(os.path.exists(self.fastboot_file))),
+            ("AndroidLOG.bat", self.android_log_bat),  # 新增日志批处理文件信息
+            ("AndroidLOG.bat存在", str(os.path.exists(self.android_log_bat))),  # 新增文件存在状态
             ("当前时间", datetime.now().strftime('%Y-%m-%d %H:%M:%S'))
         ]
         
@@ -372,6 +377,7 @@ class SealMachineTool:
         info_text += "- 安装应用程序到设备\n"
         info_text += "- 快速进入主页\n"
         info_text += "- 执行FASTBOOT恢复操作\n"
+        info_text += "- 获取设备系统日志\n"  # 新增功能说明
         info_text += "- 查看系统和设备信息\n\n"
         info_text += "使用说明:\n"
         info_text += "1. 确保印章机已通过USB连接到电脑\n"
@@ -385,6 +391,91 @@ class SealMachineTool:
         # 添加版权信息
         copyright_label = ttk.Label(about_frame, text="西安汉唐云风科技有限公司", font=("SimHei", 9))
         copyright_label.pack(side=tk.BOTTOM, pady=20)
+    
+    def show_diagnostic_log(self):
+        """显示诊断日志界面"""
+        self.clear_content()
+        
+        # 创建诊断日志界面
+        log_frame = ttk.LabelFrame(self.content_frame, text="诊断日志工具", padding="20")
+        log_frame.pack(fill=tk.BOTH, expand=True)
+        
+        # 警告信息
+        warning_label = ttk.Label(log_frame, text="注意：获取日志可能需要较长时间，请耐心等待。", 
+                                font=("SimHei", 10), foreground="blue")
+        warning_label.pack(pady=10, fill=tk.X)
+        
+        # 按钮区域
+        buttons_frame = ttk.Frame(log_frame)
+        buttons_frame.pack(pady=20)
+        
+        # 获取设备系统日志按钮
+        ttk.Button(buttons_frame, text="获取设备系统日志", width=25, 
+                  command=self.get_device_logs).pack(pady=10)
+        
+        # 操作说明
+        info_frame = ttk.LabelFrame(log_frame, text="操作说明", padding="10")
+        info_frame.pack(fill=tk.X, pady=20)
+        
+        instructions = [
+            "1. 确保设备已通过USB连接到电脑并处于正常运行状态",
+            "2. 点击'获取设备系统日志'按钮开始收集日志",
+            "3. 日志文件将保存在当前目录下以时间命名的文件夹中",
+            "4. 收集完成后会显示提示信息"
+        ]
+        
+        for instruction in instructions:
+            ttk.Label(info_frame, text=instruction, font=("SimHei", 10)).pack(anchor=tk.W, pady=3)
+        
+        # 命令输出区域
+        output_frame = ttk.LabelFrame(log_frame, text="命令输出", padding="10")
+        output_frame.pack(fill=tk.BOTH, expand=True, pady=10)
+        
+        self.log_output = scrolledtext.ScrolledText(output_frame, width=70, height=15, wrap=tk.WORD)
+        self.log_output.pack(fill=tk.BOTH, expand=True)
+    
+    def get_device_logs(self):
+        """执行AndroidLOG.bat文件获取设备系统日志"""
+        if not os.path.exists(self.android_log_bat):
+            messagebox.showerror("错误", f"找不到AndroidLOG.bat文件: {self.android_log_bat}")
+            return
+        
+        # 清空输出区域
+        self.log_output.delete(1.0, tk.END)
+        
+        # 显示执行信息
+        self.log_output.insert(tk.END, f"[{datetime.now().strftime('%H:%M:%S')}] 开始执行AndroidLOG.bat...\n")
+        self.log_output.insert(tk.END, "这可能需要一些时间，请稍候...\n\n")
+        self.root.update()
+        
+        try:
+            # 执行批处理文件 - 添加隐藏窗口参数
+            if sys.platform == 'win32':
+                # Windows系统下隐藏命令窗口
+                result = subprocess.run([self.android_log_bat], 
+                                       capture_output=True, text=True, cwd=self.current_dir, 
+                                       creationflags=subprocess.CREATE_NO_WINDOW)
+            else:
+                # 其他系统保持原有方式
+                result = subprocess.run([self.android_log_bat], 
+                                       capture_output=True, text=True, cwd=self.current_dir)
+            
+            # 显示输出结果
+            if result.stdout:
+                self.log_output.insert(tk.END, "批处理输出:\n")
+                self.log_output.insert(tk.END, result.stdout)
+            if result.stderr:
+                self.log_output.insert(tk.END, "错误输出:\n")
+                self.log_output.insert(tk.END, result.stderr)
+            
+            self.log_output.insert(tk.END, f"\n[{datetime.now().strftime('%H:%M:%S')}] 日志收集完成\n")
+            messagebox.showinfo("操作完成", "设备系统日志收集已完成，文件已保存到当前目录下的日志文件夹中。")
+        except Exception as e:
+            self.log_output.insert(tk.END, f"\n错误: {str(e)}")
+            messagebox.showerror("错误", f"执行AndroidLOG.bat时出错: {str(e)}")
+        
+        # 滚动到底部
+        self.log_output.see(tk.END)
 
 if __name__ == "__main__":
     # 确保以管理员权限运行（可选，某些情况下可能需要）
