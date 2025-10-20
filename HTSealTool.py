@@ -67,7 +67,8 @@ class SealMachineTool:
             ("主页功能", self.show_home_page),
             ("ADB命令", self.show_adb_commands),
             ("FASTBOOT恢复", self.show_fastboot_menu),
-            ("诊断日志", self.show_diagnostic_log),  # 新增诊断日志菜单项
+            ("系统升级", self.show_system_upgrade),
+            ("诊断日志", self.show_diagnostic_log),
             ("系统信息", self.show_system_info),
             ("关于工具", self.show_about)
         ]
@@ -247,16 +248,16 @@ class SealMachineTool:
         self.root.update()
         
         try:
-            # 执行FASTBOOT命令 - 添加隐藏窗口参数
+            # 执行FASTBOOT命令 - 添加隐藏窗口参数与编码
             if sys.platform == 'win32':
-                # Windows系统下隐藏命令窗口
-                result = subprocess.run([self.fastboot_file] + command.split(), 
-                                       capture_output=True, text=True, cwd=self.current_dir, timeout=30,
-                                       creationflags=subprocess.CREATE_NO_WINDOW)
+                result = subprocess.run([self.fastboot_file] + command.split(),
+                                        capture_output=True, text=True, cwd=self.current_dir, timeout=30,
+                                        creationflags=subprocess.CREATE_NO_WINDOW,
+                                        encoding='utf-8', errors='replace')
             else:
-                # 其他系统保持原有方式
-                result = subprocess.run([self.fastboot_file] + command.split(), 
-                                       capture_output=True, text=True, cwd=self.current_dir, timeout=30)
+                result = subprocess.run([self.fastboot_file] + command.split(),
+                                        capture_output=True, text=True, cwd=self.current_dir, timeout=30,
+                                        encoding='utf-8', errors='replace')
             
             # 显示输出结果
             if result.stdout:
@@ -293,16 +294,16 @@ class SealMachineTool:
         self.root.update()
         
         try:
-            # 执行ADB命令 - 添加隐藏窗口参数
+            # 执行ADB命令 - 添加隐藏窗口参数与编码
             if sys.platform == 'win32':
-                # Windows系统下隐藏命令窗口
-                result = subprocess.run([self.adb_file] + command.split(), 
-                                       capture_output=True, text=True, cwd=self.current_dir, timeout=30,
-                                       creationflags=subprocess.CREATE_NO_WINDOW)
+                result = subprocess.run([self.adb_file] + command.split(),
+                                        capture_output=True, text=True, cwd=self.current_dir, timeout=30,
+                                        creationflags=subprocess.CREATE_NO_WINDOW,
+                                        encoding='utf-8', errors='replace')
             else:
-                # 其他系统保持原有方式
-                result = subprocess.run([self.adb_file] + command.split(), 
-                                       capture_output=True, text=True, cwd=self.current_dir, timeout=30)
+                result = subprocess.run([self.adb_file] + command.split(),
+                                        capture_output=True, text=True, cwd=self.current_dir, timeout=30,
+                                        encoding='utf-8', errors='replace')
             
             # 显示输出结果
             self.adb_output.insert(tk.END, "命令输出:\n")
@@ -445,16 +446,16 @@ class SealMachineTool:
         self.root.update()
         
         try:
-            # 执行批处理文件 - 添加隐藏窗口参数
+            # 执行批处理文件 - 添加隐藏命令窗口与编码
             if sys.platform == 'win32':
-                # Windows系统下隐藏命令窗口
-                result = subprocess.run([self.android_log_bat], 
-                                       capture_output=True, text=True, cwd=self.current_dir, 
-                                       creationflags=subprocess.CREATE_NO_WINDOW)
+                result = subprocess.run([self.android_log_bat],
+                                        capture_output=True, text=True, cwd=self.current_dir,
+                                        creationflags=subprocess.CREATE_NO_WINDOW,
+                                        encoding='utf-8', errors='replace')
             else:
-                # 其他系统保持原有方式
-                result = subprocess.run([self.android_log_bat], 
-                                       capture_output=True, text=True, cwd=self.current_dir)
+                result = subprocess.run([self.android_log_bat],
+                                        capture_output=True, text=True, cwd=self.current_dir,
+                                        encoding='utf-8', errors='replace')
             
             # 显示输出结果
             if result.stdout:
@@ -472,6 +473,122 @@ class SealMachineTool:
         
         # 滚动到底部
         self.log_output.see(tk.END)
+
+    def show_system_upgrade(self):
+        """显示系统升级界面"""
+        self.clear_content()
+        
+        upgrade_frame = ttk.LabelFrame(self.content_frame, text="系统升级", padding="20")
+        upgrade_frame.pack(fill=tk.BOTH, expand=True)
+        
+        # 文件选择区域
+        file_frame = ttk.LabelFrame(upgrade_frame, text="选择升级包（ZIP）", padding="10")
+        file_frame.pack(fill=tk.X, pady=10)
+        
+        self.upgrade_zip_var = tk.StringVar()
+        ttk.Entry(file_frame, textvariable=self.upgrade_zip_var, width=60).pack(side=tk.LEFT, padx=5, fill=tk.X, expand=True)
+        ttk.Button(file_frame, text="选择ZIP", command=lambda: self._choose_upgrade_zip()).pack(side=tk.RIGHT, padx=5)
+
+        # 操作按钮
+        action_frame = ttk.Frame(upgrade_frame)
+        action_frame.pack(fill=tk.X, pady=10)
+        ttk.Button(action_frame, text="立即升级", width=20, command=self.perform_upgrade).pack(side=tk.LEFT, padx=5)
+        
+        # 输出区域
+        output_frame = ttk.LabelFrame(upgrade_frame, text="升级输出", padding="10")
+        output_frame.pack(fill=tk.BOTH, expand=True, pady=10)
+        
+        self.upgrade_output = scrolledtext.ScrolledText(output_frame, width=70, height=15, wrap=tk.WORD)
+        self.upgrade_output.pack(fill=tk.BOTH, expand=True)
+    
+    def _choose_upgrade_zip(self):
+        """选择升级ZIP文件"""
+        zip_path = filedialog.askopenfilename(
+            title="选择升级ZIP包",
+            filetypes=[("ZIP文件", "*.zip"), ("所有文件", "*.*")]
+        )
+        if zip_path:
+            self.upgrade_zip_var.set(zip_path)
+    
+    def perform_upgrade(self):
+        """执行系统升级：push ZIP到设备并解压与执行升级命令"""
+        # 校验adb与文件
+        if not os.path.exists(self.adb_file):
+            messagebox.showerror("错误", f"找不到ADB文件: {self.adb_file}")
+            return
+        zip_path = self.upgrade_zip_var.get().strip()
+        if not zip_path or not os.path.exists(zip_path):
+            messagebox.showerror("错误", "请选择有效的ZIP升级包文件")
+            return
+        
+        zip_name = os.path.basename(zip_path)
+        self.upgrade_output.delete(1.0, tk.END)
+        self.upgrade_output.insert(tk.END, f"开始升级流程...\n")
+        self.upgrade_output.insert(tk.END, f"本地ZIP: {zip_path}\n")
+        self.upgrade_output.insert(tk.END, f"远端目录: /sdcard/ota/\n\n")
+        self.root.update()
+        
+        def run_adb(args, timeout=None):
+            try:
+                result = subprocess.run(
+                    [self.adb_file] + args,
+                    capture_output=True, text=True, cwd=self.current_dir,
+                    timeout=timeout,
+                    creationflags=(subprocess.CREATE_NO_WINDOW if sys.platform == 'win32' else 0),
+                    encoding='utf-8', errors='replace'
+                )
+                return result
+            except Exception as e:
+                class R: pass
+                r = R()
+                r.stdout, r.stderr, r.returncode = "", str(e), -1
+                return r
+        
+        # 1. 创建远端目录
+        self.upgrade_output.insert(tk.END, "步骤1/6: 创建远端目录 /sdcard/ota...\n")
+        r = run_adb(["shell", "mkdir -p /sdcard/ota"], timeout=20)
+        if r.stdout: self.upgrade_output.insert(tk.END, r.stdout + "\n")
+        if r.stderr: self.upgrade_output.insert(tk.END, r.stderr + "\n")
+        
+        # 2. 推送ZIP
+        self.upgrade_output.insert(tk.END, "步骤2/6: 推送ZIP到设备...\n")
+        r = run_adb(["push", zip_path, "/sdcard/ota/update.zip"], timeout=600)
+        if r.stdout: self.upgrade_output.insert(tk.END, r.stdout + "\n")
+        if r.stderr: self.upgrade_output.insert(tk.END, r.stderr + "\n")
+        # if r.returncode != 0:
+        #     self.upgrade_output.insert(tk.END, "推送失败，终止升级。\n")
+        #     self.upgrade_output.see(tk.END)
+        #     return
+
+        # 3. 检查 /sdcard/ota/update.zip 文件是否存在，且打印MD5值
+        self.upgrade_output.insert(tk.END, "步骤3/6: 检查 /sdcard/ota/update.zip 文件是否存在，且打印MD5值...\n")
+        r = run_adb(["shell", "md5sum /sdcard/ota/update.zip"], timeout=20)
+        if r.stdout: self.upgrade_output.insert(tk.END, r.stdout + "\n")
+
+        # 4. 解压ZIP（尝试unzip/toybox unzip/busybox unzip）
+        self.upgrade_output.insert(tk.END, "步骤4/6: 解压ZIP（尝试多种解压工具）...\n")
+        unzip_cmd = f"unzip /sdcard/ota/update.zip -o -d /sdcard/ota/"
+        r = run_adb(["shell", unzip_cmd], timeout=300)
+        if r.stdout: self.upgrade_output.insert(tk.END, r.stdout + "\n")
+        if r.stderr: self.upgrade_output.insert(tk.END, r.stderr + "\n")
+        if r.returncode != 0:
+            self.upgrade_output.insert(tk.END, "解压可能失败，请检查设备是否支持unzip。\n")
+        
+        # 5. 执行升级命令
+        self.upgrade_output.insert(tk.END, f"步骤5/6: 执行升级命令\n")
+        r = run_adb(["shell", "update_engine_client --payload=file:///sdcard/ota/payload.bin --update --headers='$(cat /sdcard/ota/payload_properties.txt)'"], timeout=300)
+        if r.stdout: self.upgrade_output.insert(tk.END, r.stdout + "\n")
+        if r.stderr: self.upgrade_output.insert(tk.END, r.stderr + "\n")
+        
+        # 6. 删除 /sdcard/ota 目录
+        self.upgrade_output.insert(tk.END, "步骤6/6: 删除 /sdcard/ota 目录...\n")
+        r = run_adb(["shell", "rm -rf /sdcard/ota"], timeout=20)
+        if r.stdout: self.upgrade_output.insert(tk.END, r.stdout + "\n")
+        if r.stderr: self.upgrade_output.insert(tk.END, r.stderr + "\n")
+
+        self.upgrade_output.insert(tk.END, "\n升级流程完成。\n")
+        self.upgrade_output.see(tk.END)
+        messagebox.showinfo("完成", "系统升级流程已执行，请查看输出以确认结果。")
 
 if __name__ == "__main__":
     # 确保以管理员权限运行（可选，某些情况下可能需要）
