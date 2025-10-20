@@ -9,7 +9,7 @@ from datetime import datetime
 class SealMachineTool:
     def __init__(self, root):
         self.root = root
-        self.root.title("印章机维护工具")
+        self.root.title("维护工具")
         self.root.geometry("800x600")
         self.root.minsize(800, 600)
         
@@ -97,11 +97,11 @@ class SealMachineTool:
         self.clear_content()
         
         # 创建主页内容框架
-        home_frame = ttk.LabelFrame(self.content_frame, text="欢迎使用印章机维护工具", padding="20")
+        home_frame = ttk.LabelFrame(self.content_frame, text="欢迎使用维护工具", padding="20")
         home_frame.pack(fill=tk.BOTH, expand=True)
         
         # 添加欢迎信息
-        welcome_label = ttk.Label(home_frame, text="此工具用于印章机的日常维护和操作", 
+        welcome_label = ttk.Label(home_frame, text="此工具用于日常维护和操作", 
                                  font=("SimHei", 12))
         welcome_label.pack(pady=20)
         
@@ -124,7 +124,7 @@ class SealMachineTool:
         tip_frame = ttk.LabelFrame(home_frame, text="操作提示", padding="10")
         tip_frame.pack(fill=tk.X, pady=20)
         
-        tip_text = "请确保印章机已通过USB连接到电脑，并已安装必要的驱动程序。"
+        tip_text = "请确保设备已通过USB连接到电脑，并已安装必要的驱动程序。"
         ttk.Label(tip_frame, text=tip_text, font=("SimHei", 9), foreground="blue").pack(anchor=tk.W)
     
     def show_adb_commands(self):
@@ -368,11 +368,11 @@ class SealMachineTool:
         about_frame.pack(fill=tk.BOTH, expand=True)
         
         # 工具信息
-        info_text = "印章机维护工具\n\n"
+        info_text = "维护工具\n\n"
         info_text += "版本: 1.0.0\n"
         info_text += "发布日期: 2025年9月\n\n"
         info_text += "功能说明:\n"
-        info_text += "- 提供简单直观的UI界面，方便操作印章机\n"
+        info_text += "- 提供简单直观的UI界面，方便操作ADB设备\n"
         info_text += "- 执行ADB命令管理设备\n"
         info_text += "- 安装应用程序到设备\n"
         info_text += "- 快速进入主页\n"
@@ -380,17 +380,13 @@ class SealMachineTool:
         info_text += "- 获取设备系统日志\n"  # 新增功能说明
         info_text += "- 查看系统和设备信息\n\n"
         info_text += "使用说明:\n"
-        info_text += "1. 确保印章机已通过USB连接到电脑\n"
+        info_text += "1. 确保设备已通过USB连接到电脑\n"
         info_text += "2. 确保驱动程序已正确安装\n"
         info_text += "3. 点击左侧菜单选择相应功能"
         
         # 显示信息
         about_label = ttk.Label(about_frame, text=info_text, font=("SimHei", 10), justify=tk.LEFT)
         about_label.pack(pady=20, anchor=tk.CENTER)
-        
-        # 添加版权信息
-        copyright_label = ttk.Label(about_frame, text="西安汉唐云风科技有限公司", font=("SimHei", 9))
-        copyright_label.pack(side=tk.BOTTOM, pady=20)
     
     def show_diagnostic_log(self):
         """显示诊断日志界面"""
