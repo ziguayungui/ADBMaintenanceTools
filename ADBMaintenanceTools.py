@@ -143,7 +143,6 @@ class SealMachineTool:
         commands = [
             ("设备列表", "devices"),
             ("重启设备", "reboot"),
-            ("进入主页", "shell am start com.ht.smartseal/com.ht.smartseal.app.home.HomeActivity")
         ]
         
         # 创建按钮网格
@@ -576,7 +575,18 @@ class SealMachineTool:
         
         # 5. 执行升级命令
         self.upgrade_output.insert(tk.END, f"步骤5/6: 执行升级命令\n")
-        r = run_adb(["shell", "update_engine_client --payload=file:///sdcard/ota/payload.bin --update --headers='$(cat /sdcard/ota/payload_properties.txt)'"], timeout=300)
+        # 先读取payload_properties.txt文件内容
+        self.upgrade_output.insert(tk.END, "正在读取payload_properties.txt文件内容...\n")
+        r = run_adb(["shell", "cat /sdcard/ota/payload_properties.txt"], timeout=30)
+        headers_content = r.stdout.strip() if r.stdout else ""
+        if headers_content:
+            self.upgrade_output.insert(tk.END, f"读取到headers内容: {headers_content[:100]}...\n")
+            # 使用sh -c来执行完整的shell命令，确保headers参数正确传递
+            cmd = f"sh -c 'update_engine_client --payload=file:///sdcard/ota/payload.bin --update --follow --headers=\"{headers_content}\"'"
+            r = run_adb(["shell", cmd], timeout=300)
+        else:
+            self.upgrade_output.insert(tk.END, "警告：未能读取payload_properties.txt文件内容，尝试使用空headers...\n")
+            r = run_adb(["shell", "update_engine_client --payload=file:///sdcard/ota/payload.bin --follow --update"], timeout=300)
         if r.stdout: self.upgrade_output.insert(tk.END, r.stdout + "\n")
         if r.stderr: self.upgrade_output.insert(tk.END, r.stderr + "\n")
         
