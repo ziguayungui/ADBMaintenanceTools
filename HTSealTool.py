@@ -280,7 +280,7 @@ class SealMachineTool:
         )
         
         if apk_file:
-            self.execute_adb_command(f"install -r {apk_file}")
+            self.execute_adb_command(f"install -r -d {apk_file}")
     
     def execute_adb_command(self, command):
         """执行ADB命令"""
